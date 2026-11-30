@@ -4582,59 +4582,62 @@ class BaseTab {
 
 // Source: js/global/changelog-modal/dsh-promo.js
 /**
- * 【临时-DSH宣传】设置面板中的 DSH 插件安装说明。
+ * 【临时-DSH宣传】设置面板中的 DSH 插件推荐与安装说明。
  * 依赖 BaseTab，由 tab-registry.js 注册。
  */
 (function () {
     if (typeof BaseTab === 'undefined') return;
 
     const STYLE_ID = 'changelog-dsh-promo-style';
-    const GITHUB_URL = 'https://github.com/houyanchao/dsh-timeline';
+    const GITHUB_PROFILE = 'https://github.com/houyanchao';
     const DESKTOP_DOWNLOAD_URL = 'https://www.deepseek.com/harness/';
-    const DESKTOP_SCREENSHOT_URL = 'https://image.bushishier.com/dsh_install.png';
-    const PLUGIN = 'dsh-timeline';
-    const CLI_COMMANDS = `dsh plugin --profile web add ${PLUGIN}\ndsh web`;
+    const DESKTOP_SCREENSHOT_PATH = 'assets/dsh-install.png';
+    const PLUGINS = [
+        { name: 'dsh-tab-plugin', description: 'tabPluginDescription' },
+        { name: 'dsh-timeline', description: 'timelineDescription' },
+    ];
+    const packageCodes = PLUGINS.map(({ name }) => `<code>${name}</code>`);
 
     const COPY = {
         zh: {
             tab: 'DSH 插件',
-            title: 'Timeline 支持 DeepSeek Harness 啦！',
-            features: '时间轴、收藏文件夹、提示词库、对话导出、消息截图与公式复制。',
-            github: 'GitHub 仓库',
-            install: '3种安装方式（任选其一）',
+            title: '作者的 DeepSeek Harness 插件',
+            intro: '如果你在用 DeepSeek Harness，欢迎安装使用。',
+            recommendations: 'DSH 插件列表',
+            tabPluginDescription: '像浏览器一样，每个会话一个标签，高效切换。',
+            timelineDescription: '点击右侧时间轴直达提问，标记和收藏重点，还能导出对话。',
+            install: '2种安装方式（任选其一）',
             desktop: 'DSH 官方客户端',
             desktopDownload: '下载客户端',
-            desktopInstructions: `「插件」→「添加插件」，输入 <code>${PLUGIN}</code>，点「安装」，再点「立即启用」。`,
-            screenshot: 'DeepSeek Harness 的添加插件窗口，包名已填入 dsh-timeline',
+            desktopInstructions: '打开「插件」→「添加插件」，粘贴上方复制的包名，点「安装」，再点「立即启用」。',
+            screenshot: 'DeepSeek Harness 客户端安装步骤：打开插件、点击添加插件、输入包名',
             openScreenshot: '查看大图',
             screenshotFallback: '查看安装截图',
             marketplace: '第三方插件商店',
-            marketplaceInstructions: `如果已安装第三方插件商店，在商店里搜索 <code>${PLUGIN}</code> 并安装。`,
-            cli: '命令行',
-            cliInstructions: '在终端依次运行以下命令，安装插件并启动 DSH Web 版。',
-            copy: '复制命令',
-            copied: '已复制命令',
-            copyError: '复制失败，请手动选中命令复制。',
+            marketplaceInstructions: `如果已安装第三方插件商店，在商店里搜索 ${packageCodes.join('、')}，选择要安装的插件。`,
+            copy: '复制包名',
+            copied: '已复制包名',
+            copyError: '复制失败，请手动选中包名复制。',
         },
         en: {
             tab: 'DSH Plugin',
-            title: 'Timeline now supports DeepSeek Harness!',
-            features: 'Timeline, starred folders, prompt library, conversation export, message screenshots, and formula copying.',
-            github: 'GitHub repository',
-            install: '3 installation options (choose one)',
+            title: 'The author’s DeepSeek Harness plugins',
+            intro: 'If you use DeepSeek Harness, give these plugins a try.',
+            recommendations: 'DSH plugin list',
+            tabPluginDescription: 'Like in a browser, each conversation gets its own tab for quick switching.',
+            timelineDescription: 'Jump to questions from the timeline on the right, mark and save important items, and export conversations.',
+            install: '2 installation options (choose one)',
             desktop: 'Official DSH desktop app',
             desktopDownload: 'Download desktop app',
-            desktopInstructions: `Open Plugins in the sidebar, choose Add plugin, enter <code>${PLUGIN}</code>, and click Install. Then select Enable now.`,
-            screenshot: 'The DeepSeek Harness Add plugin dialog with dsh-timeline entered',
+            desktopInstructions: 'Open Plugins in the sidebar, choose Add plugin, paste the package name you copied above, and click Install. Then select Enable now.',
+            screenshot: 'Installation steps in the DeepSeek Harness desktop app: open Plugins, choose Add plugin, and enter a package name',
             openScreenshot: 'View full size',
             screenshotFallback: 'View installation screenshot',
             marketplace: 'Third-party plugin store',
-            marketplaceInstructions: `If you already have a third-party plugin store, search for <code>${PLUGIN}</code> and install it there.`,
-            cli: 'Command line',
-            cliInstructions: 'Run these commands in your terminal to install the plugin and start DSH Web.',
-            copy: 'Copy commands',
-            copied: 'Commands copied',
-            copyError: 'Could not copy. Select the commands to copy them manually.',
+            marketplaceInstructions: `If you already have a third-party plugin store, search for ${packageCodes.join(' or ')} and install the plugin you want.`,
+            copy: 'Copy package name',
+            copied: 'Package name copied',
+            copyError: 'Could not copy. Select the package name to copy it manually.',
         },
     };
 
@@ -4667,11 +4670,6 @@ html[data-timeline-theme="dark"] .dsh-promo-tab {
 }
 
 .dsh-promo-tab .dsh-promo-hero {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px 16px;
     padding: 14px 16px;
     background: var(--dsh-hero);
     border: 1px solid var(--dsh-line);
@@ -4679,6 +4677,7 @@ html[data-timeline-theme="dark"] .dsh-promo-tab {
 }
 
 .dsh-promo-tab .dsh-promo-title,
+.dsh-promo-tab .dsh-promo-recommendations-heading,
 .dsh-promo-tab .dsh-promo-install-heading,
 .dsh-promo-tab .dsh-promo-method-title {
     margin: 0;
@@ -4692,10 +4691,17 @@ html[data-timeline-theme="dark"] .dsh-promo-tab {
     font-size: 20px;
 }
 
+.dsh-promo-tab .dsh-promo-recommendations-heading,
+.dsh-promo-tab .dsh-promo-install-heading {
+    font-size: 15px;
+}
+
+.dsh-promo-tab .dsh-promo-recommendations-heading {
+    margin: 16px 0 3px;
+}
+
 .dsh-promo-tab .dsh-promo-install-heading {
     margin: 16px 0 9px;
-    color: #252137;
-    font-size: 15px;
 }
 
 .dsh-promo-tab .dsh-promo-method-title {
@@ -4707,11 +4713,6 @@ html[data-timeline-theme="dark"] .dsh-promo-tab {
     color: var(--dsh-muted);
     font-size: 12.5px;
     line-height: 1.55;
-}
-
-.dsh-promo-tab .dsh-promo-hero > div {
-    flex: 1 1 290px;
-    min-width: 0;
 }
 
 .dsh-promo-tab .dsh-promo-action {
@@ -4740,6 +4741,7 @@ html[data-timeline-theme="dark"] .dsh-promo-tab {
 }
 
 .dsh-promo-tab .dsh-promo-action:focus-visible,
+.dsh-promo-tab .dsh-promo-plugin-name:focus-visible,
 .dsh-promo-tab .dsh-promo-screenshot:focus-visible {
     outline: 2px solid var(--dsh-accent);
     outline-offset: 2px;
@@ -4858,28 +4860,47 @@ html[data-timeline-theme="dark"] .dsh-promo-tab {
     overflow-wrap: anywhere;
 }
 
-.dsh-promo-tab .dsh-promo-copy {
-    font-size: 13px;
+.dsh-promo-tab .dsh-promo-plugin-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.dsh-promo-tab .dsh-promo-commands {
-    margin: 8px 0 0;
-    padding: 8px 10px;
-    border-radius: 7px;
-    background: #211b31;
-    color: #f1ebff;
-    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    white-space: pre-wrap;
+.dsh-promo-tab .dsh-promo-plugin-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 9px 0;
+}
+
+.dsh-promo-tab .dsh-promo-plugin-row + .dsh-promo-plugin-row {
+    border-top: 1px solid var(--dsh-line);
+}
+
+.dsh-promo-tab .dsh-promo-plugin-name {
+    color: var(--dsh-text);
+    font-size: 14px;
+    font-weight: 650;
+    text-decoration: none;
     overflow-wrap: anywhere;
     user-select: text;
 }
 
-.dsh-promo-tab .dsh-promo-commands code {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
+.dsh-promo-tab .dsh-promo-plugin-name:hover {
+    text-decoration: underline;
+}
+
+.dsh-promo-tab .dsh-promo-plugin-row .dsh-promo-description {
+    margin-top: 2px;
+}
+
+.dsh-promo-tab .dsh-promo-copy {
+    max-width: 125px;
+    min-height: 31px;
+    justify-content: center;
+    border-radius: 999px;
+    white-space: normal;
 }
 `;
 
@@ -4900,6 +4921,7 @@ html[data-timeline-theme="dark"] .dsh-promo-tab {
             super();
             this.id = 'dsh-promo';
             this.name = getCopy().tab;
+            this.badge = 'NEW';
             this.icon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 22v-3"/>
                 <path d="M9 8V2"/>
@@ -4912,18 +4934,28 @@ html[data-timeline-theme="dark"] .dsh-promo-tab {
             ensureStyles();
 
             const copy = getCopy();
+            const screenshotUrl = chrome.runtime.getURL(DESKTOP_SCREENSHOT_PATH);
             const container = document.createElement('div');
             container.className = 'dsh-promo-tab';
             container.innerHTML = `
                 <div class="dsh-promo-hero">
-                    <div>
-                        <h3 class="dsh-promo-title">${copy.title}</h3>
-                        <p class="dsh-promo-description">${copy.features}</p>
-                    </div>
-                    <a class="dsh-promo-action" href="${GITHUB_URL}" target="_blank" rel="noopener noreferrer">
-                        ${copy.github} <span aria-hidden="true">↗</span>
-                    </a>
+                    <h3 class="dsh-promo-title">${copy.title}</h3>
+                    <p class="dsh-promo-description">${copy.intro}</p>
                 </div>
+                <section aria-label="${copy.recommendations}">
+                    <h3 class="dsh-promo-recommendations-heading">${copy.recommendations}</h3>
+                    <ul class="dsh-promo-plugin-list" role="list">
+                        ${PLUGINS.map(({ name, description }) => `
+                            <li class="dsh-promo-plugin-row">
+                                <div>
+                                    <a class="dsh-promo-plugin-name" href="${GITHUB_PROFILE}/${name}" target="_blank" rel="noopener noreferrer">${name}</a>
+                                    <p class="dsh-promo-description">${copy[description]}</p>
+                                </div>
+                                <button type="button" class="dsh-promo-action dsh-promo-copy" data-package="${name}" aria-label="${copy.copy}: ${name}">${copy.copy}</button>
+                            </li>
+                        `).join('')}
+                    </ul>
+                </section>
                 <h3 class="dsh-promo-install-heading">${copy.install}</h3>
                 <ol class="dsh-promo-methods" role="list">
                     <li class="dsh-promo-method">
@@ -4936,8 +4968,8 @@ html[data-timeline-theme="dark"] .dsh-promo-tab {
                                 </a>
                             </div>
                             <p class="dsh-promo-description">${copy.desktopInstructions}</p>
-                            <a class="dsh-promo-screenshot" href="${DESKTOP_SCREENSHOT_URL}" target="_blank" rel="noopener noreferrer">
-                                <img alt="${copy.screenshot}" width="2342" height="1322" referrerpolicy="no-referrer">
+                            <a class="dsh-promo-screenshot" href="${screenshotUrl}" target="_blank" rel="noopener noreferrer">
+                                <img alt="${copy.screenshot}" width="2622" height="1492" referrerpolicy="no-referrer">
                                 <span class="dsh-promo-screenshot-label">${copy.openScreenshot} <span aria-hidden="true">↗</span></span>
                             </a>
                         </div>
@@ -4947,19 +4979,6 @@ html[data-timeline-theme="dark"] .dsh-promo-tab {
                         <div>
                             <h4 class="dsh-promo-method-title">${copy.marketplace}</h4>
                             <p class="dsh-promo-description">${copy.marketplaceInstructions}</p>
-                        </div>
-                    </li>
-                    <li class="dsh-promo-method">
-                        <span class="dsh-promo-number" aria-hidden="true">3</span>
-                        <div>
-                            <div class="dsh-promo-method-header">
-                                <div>
-                                    <h4 class="dsh-promo-method-title">${copy.cli}</h4>
-                                    <p class="dsh-promo-description">${copy.cliInstructions}</p>
-                                </div>
-                                <button type="button" class="dsh-promo-action dsh-promo-copy">${copy.copy}</button>
-                            </div>
-                            <pre class="dsh-promo-commands"><code>${CLI_COMMANDS}</code></pre>
                         </div>
                     </li>
                 </ol>
@@ -4972,17 +4991,18 @@ html[data-timeline-theme="dark"] .dsh-promo-tab {
                 screenshotLink.classList.add('dsh-promo-screenshot-fallback');
                 screenshotLink.querySelector('.dsh-promo-screenshot-label').textContent = copy.screenshotFallback;
             }, { once: true });
-            screenshotImage.src = DESKTOP_SCREENSHOT_URL;
+            screenshotImage.src = screenshotUrl;
 
-            const button = container.querySelector('.dsh-promo-copy');
-            this.addEventListener(button, 'click', async () => {
-                try {
-                    await navigator.clipboard.writeText(CLI_COMMANDS);
-                    if (button.isConnected) window.globalToastManager?.success(copy.copied, button);
-                } catch {
-                    if (button.isConnected) window.globalToastManager?.error(copy.copyError, button);
-                }
-            });
+            for (const button of container.querySelectorAll('.dsh-promo-copy')) {
+                this.addEventListener(button, 'click', async () => {
+                    try {
+                        await navigator.clipboard.writeText(button.dataset.package);
+                        if (button.isConnected) window.globalToastManager?.success(copy.copied, button);
+                    } catch {
+                        if (button.isConnected) window.globalToastManager?.error(copy.copyError, button);
+                    }
+                });
+            }
 
             return container;
         }
