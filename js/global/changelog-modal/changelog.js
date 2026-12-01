@@ -17,17 +17,12 @@ const CHANGELOG_DATA = {
     // 'popup' = 自动弹窗展示更新内容（强提醒）
     displayMode: 'icon',
 
-    features: [
-        {
-            zh: '设置面板新增「赞助」页，可通过微信或支付宝支持插件开发',
-            en: 'The new Sponsor tab in settings lets you support development through WeChat or Alipay'
-        }
-    ],
+    features: [],
 
     improvements: [
         {
-            zh: '提示词弹窗顶部的爱心按钮可直接打开「赞助」页',
-            en: 'The heart button in the prompt menu opens the Sponsor tab directly'
+            zh: '修复 ChatGPT 对话输入框左侧提示词图标不显示的问题',
+            en: 'Fixed an issue where the prompt icon was missing to the left of the ChatGPT message box'
         }
     ]
 };

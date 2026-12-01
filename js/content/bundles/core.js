@@ -3380,17 +3380,12 @@ const CHANGELOG_DATA = {
     // 'popup' = 自动弹窗展示更新内容（强提醒）
     displayMode: 'icon',
 
-    features: [
-        {
-            zh: '设置面板新增「赞助」页，可通过微信或支付宝支持插件开发',
-            en: 'The new Sponsor tab in settings lets you support development through WeChat or Alipay'
-        }
-    ],
+    features: [],
 
     improvements: [
         {
-            zh: '提示词弹窗顶部的爱心按钮可直接打开「赞助」页',
-            en: 'The heart button in the prompt menu opens the Sponsor tab directly'
+            zh: '修复 ChatGPT 对话输入框左侧提示词图标不显示的问题',
+            en: 'Fixed an issue where the prompt icon was missing to the left of the ChatGPT message box'
         }
     ]
 };
@@ -10242,7 +10237,9 @@ class ChatGPTSmartEnterAdapter extends BaseSmartEnterAdapter {
      * 保留旧版 ID；新版只匹配 Composer 输入区，避免选中正文写作编辑器。
      */
     getInputSelector() {
-        return '#prompt-textarea, [class*="ComposerLayoutInput-"] [contenteditable="true"][role="textbox"]';
+        return '#prompt-textarea, '
+            + '[class*="ComposerLayoutInput-"] [contenteditable="true"][role="textbox"], '
+            + '[data-composer-input] [data-composer-markdown][contenteditable="true"][role="textbox"]';
     }
 
     findInputElement() {
@@ -10272,11 +10269,12 @@ class ChatGPTSmartEnterAdapter extends BaseSmartEnterAdapter {
     
     /**
      * 获取定位参考元素
-     * 新版使用包含左右操作按钮的 Composer 底栏，旧版使用 form。
+     * 优先使用包含操作按钮的 Composer 区域，旧版回退到 form。
      * @param {HTMLElement} inputElement - 输入框元素
      */
     getPositionReferenceElement(inputElement) {
-        return inputElement?.closest('[class*="ComposerLayoutFooter-"]')
+        return inputElement?.closest('[data-composer-body]')
+            || inputElement?.closest('[class*="ComposerLayoutFooter-"]')
             || inputElement?.closest('form')
             || inputElement;
     }

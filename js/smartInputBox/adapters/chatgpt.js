@@ -17,7 +17,9 @@ class ChatGPTSmartEnterAdapter extends BaseSmartEnterAdapter {
      * 保留旧版 ID；新版只匹配 Composer 输入区，避免选中正文写作编辑器。
      */
     getInputSelector() {
-        return '#prompt-textarea, [class*="ComposerLayoutInput-"] [contenteditable="true"][role="textbox"]';
+        return '#prompt-textarea, '
+            + '[class*="ComposerLayoutInput-"] [contenteditable="true"][role="textbox"], '
+            + '[data-composer-input] [data-composer-markdown][contenteditable="true"][role="textbox"]';
     }
 
     findInputElement() {
@@ -47,11 +49,12 @@ class ChatGPTSmartEnterAdapter extends BaseSmartEnterAdapter {
     
     /**
      * 获取定位参考元素
-     * 新版使用包含左右操作按钮的 Composer 底栏，旧版使用 form。
+     * 优先使用包含操作按钮的 Composer 区域，旧版回退到 form。
      * @param {HTMLElement} inputElement - 输入框元素
      */
     getPositionReferenceElement(inputElement) {
-        return inputElement?.closest('[class*="ComposerLayoutFooter-"]')
+        return inputElement?.closest('[data-composer-body]')
+            || inputElement?.closest('[class*="ComposerLayoutFooter-"]')
             || inputElement?.closest('form')
             || inputElement;
     }
