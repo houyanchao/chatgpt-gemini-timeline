@@ -46,7 +46,7 @@ globalThis.AITContentConfig = {
       "dependencies": [
         "common"
       ],
-      "revision": "d73cdf74740e"
+      "revision": "4a01909b9bf5"
     },
     "panel": {
       "script": "js/content/bundles/panel.js",

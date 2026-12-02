@@ -10,7 +10,7 @@
     const DESKTOP_DOWNLOAD_URL = 'https://www.deepseek.com/harness/';
     const DESKTOP_SCREENSHOT_PATH = 'assets/dsh-install.png';
     const PLUGINS = [
-        { name: 'dsh-tab-plugin', description: 'tabPluginDescription' },
+        { name: 'dsh-tab-bar', description: 'tabPluginDescription' },
         { name: 'dsh-timeline', description: 'timelineDescription' },
     ];
     const packageCodes = PLUGINS.map(({ name }) => `<code>${name}</code>`);
