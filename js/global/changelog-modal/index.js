@@ -138,7 +138,7 @@ class ChangelogModal {
                 </div>
             </div>
             <p class="changelog-tab-intro">${zh
-                ? '像用浏览器一样管理对话。每个对话一个标签页，点一下就能切换。'
+                ? '像浏览器一样，每个会话一个标签，高效切换。'
                 : 'Manage chats like browser tabs. Each conversation has its own tab, just one click away.'}</p>
             <p class="changelog-tab-author-note">${zh
                 ? '大家好，我是本插件的作者 hyc。最近我给 DeepSeek Harness 做了这款会话标签栏插件，用户反馈超级好。如果你用着顺手，欢迎到 GitHub 给项目点个 Star。谢谢支持！'
