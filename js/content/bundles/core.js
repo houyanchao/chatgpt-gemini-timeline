@@ -3375,11 +3375,16 @@ if (typeof module !== 'undefined' && module.exports) {
  */
 
 const CHANGELOG_DATA = {
-    id: '2026112401',
+    id: '2026120301',
     // 'icon' = 提示词按钮左侧显示 Logo + 小红点（温和提示）
     // 'popup' = 自动弹窗展示更新内容（强提醒）
     displayMode: 'icon',
 
+    showRatingPrompt: false, // 改为 true 即可恢复商店评分提示。
+    featuredPlugin: 'dsh-tab-bar',
+
+    // 恢复常规日志时，移除上面的 featuredPlugin 并取消下方注释。
+    /*
     features: [],
 
     improvements: [
@@ -3388,6 +3393,7 @@ const CHANGELOG_DATA = {
             en: 'Fixed an issue where the prompt icon was missing to the left of the ChatGPT message box'
         }
     ]
+    */
 };
 
 ;
@@ -3416,9 +3422,13 @@ class ChangelogModal {
     async show() {
         await TimelineI18n.ready();
 
-        const hasContent = CHANGELOG_DATA.features?.length || CHANGELOG_DATA.improvements?.length;
-        if (!CHANGELOG_DATA.id || !hasContent) return;
+        if (!this._hasContent()) return;
         this._render();
+    }
+
+    _hasContent() {
+        const { id, featuredPlugin, features, improvements } = CHANGELOG_DATA;
+        return Boolean(id && (featuredPlugin === 'dsh-tab-bar' || features?.length || improvements?.length));
     }
 
     /**
@@ -3427,12 +3437,10 @@ class ChangelogModal {
      */
     async hasUpdate() {
         try {
-            const id = CHANGELOG_DATA.id;
-            const hasContent = CHANGELOG_DATA.features?.length || CHANGELOG_DATA.improvements?.length;
-            if (!id || !hasContent) return false;
+            if (!this._hasContent()) return false;
 
             const readId = await this._getReadVersion();
-            return readId !== id;
+            return readId !== CHANGELOG_DATA.id;
         } catch {
             return false;
         }
@@ -3515,6 +3523,46 @@ class ChangelogModal {
         container.appendChild(section);
     }
 
+    _renderTabBarIntro(body, lang) {
+        const zh = lang === 'zh';
+        const packageName = 'dsh-tab-bar';
+        body.classList.add('changelog-tab-feature');
+        body.innerHTML = `
+            <p class="changelog-tab-recommendation">${zh
+                ? 'DeepSeek Harness 用户必装的神级插件'
+                : 'A must-have plugin for DeepSeek Harness users'}</p>
+            <div class="changelog-tab-heading">
+                <img src="${chrome.runtime.getURL('assets/dsh-tab-bar.png')}" width="52" height="52" alt="">
+                <div>
+                    <h2>${zh ? '会话标签栏' : 'Conversation tabs'}</h2>
+                    <p><code>${packageName}</code></p>
+                </div>
+            </div>
+            <p class="changelog-tab-intro">${zh
+                ? '像用浏览器一样管理对话。每个对话一个标签页，点一下就能切换。'
+                : 'Manage chats like browser tabs. Each conversation has its own tab, just one click away.'}</p>
+            <p class="changelog-tab-author-note">${zh
+                ? '大家好，我是本插件的作者 hyc。最近我给 DeepSeek Harness 做了这款会话标签栏插件，用户反馈超级好。如果你用着顺手，欢迎到 GitHub 给项目点个 Star。谢谢支持！'
+                : 'Hi, I’m hyc, the creator of this extension. I recently built this conversation tab plugin for DeepSeek Harness, and users have given it great feedback. If you find it useful, I’d appreciate a star on GitHub. Thanks for your support!'}</p>
+            <div class="changelog-tab-actions">
+                <button type="button" class="changelog-tab-action">${zh ? '复制插件名' : 'Copy plugin name'}</button>
+                <a class="changelog-tab-action" href="https://github.com/houyanchao/${packageName}" target="_blank" rel="noopener noreferrer">
+                    ${zh ? '查看 GitHub 开源' : 'View source on GitHub'} <span aria-hidden="true">↗</span>
+                </a>
+            </div>`;
+
+        const copyButton = body.querySelector('.changelog-tab-actions button');
+        copyButton.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(packageName);
+                if (copyButton.isConnected) window.globalToastManager?.success(zh ? '已复制插件名' : 'Plugin name copied', copyButton);
+            } catch {
+                if (copyButton.isConnected) window.globalToastManager?.error(
+                    zh ? '复制失败，请选中上方插件名手动复制。' : 'Select the plugin name above to copy it manually.', copyButton);
+            }
+        });
+    }
+
     /**
      * 渲染弹窗
      */
@@ -3522,7 +3570,6 @@ class ChangelogModal {
         if (this.overlay) return;
 
         const lang = this._getLang();
-        const { features, improvements } = CHANGELOG_DATA;
         const version = chrome.runtime.getManifest?.()?.version || '';
 
         const overlay = document.createElement('div');
@@ -3557,7 +3604,7 @@ class ChangelogModal {
 
         const subtitle = document.createElement('div');
         subtitle.className = 'changelog-modal-subtitle';
-        const userCount = '38,000+';
+        const userCount = '40,000+';
         subtitle.textContent = TimelineI18n.getMessage('changelogSubtitle', [userCount]) || `${userCount} 用户在用，新版本体验再升级。`;
 
         headerContent.appendChild(title);
@@ -3570,15 +3617,19 @@ class ChangelogModal {
         const body = document.createElement('div');
         body.className = 'changelog-modal-body';
 
-        const featTitle = TimelineI18n.getMessage('changelogFeatures') || '新功能';
-        const improveTitle = TimelineI18n.getMessage('changelogImprovements') || '功能优化';
-
-        this._renderSection(body, featTitle, '✨', features, lang);
-        this._renderSection(body, improveTitle, '🔧', improvements, lang);
+        if (CHANGELOG_DATA.featuredPlugin === 'dsh-tab-bar') {
+            this._renderTabBarIntro(body, lang);
+        } else {
+            const featTitle = TimelineI18n.getMessage('changelogFeatures') || '新功能';
+            const improveTitle = TimelineI18n.getMessage('changelogImprovements') || '功能优化';
+            this._renderSection(body, featTitle, '✨', CHANGELOG_DATA.features, lang);
+            this._renderSection(body, improveTitle, '🔧', CHANGELOG_DATA.improvements, lang);
+        }
 
         // Rating prompt
         const ratingBar = document.createElement('div');
         ratingBar.className = 'changelog-rating-bar';
+        ratingBar.hidden = CHANGELOG_DATA.showRatingPrompt === false;
 
         const isEdge = /Edg/i.test(navigator.userAgent);
         const storeName = isEdge ? 'Edge' : 'Chrome';
@@ -4599,7 +4650,7 @@ class BaseTab {
             title: '作者的 DeepSeek Harness 插件',
             intro: '如果你在用 DeepSeek Harness，欢迎安装使用。',
             recommendations: 'DSH 插件列表',
-            tabPluginDescription: '像浏览器一样，每个会话一个标签，高效切换。',
+            tabPluginDescription: '像用浏览器一样管理对话。每个对话一个标签页，点一下就能切换。',
             timelineDescription: '点击右侧时间轴直达提问，标记和收藏重点，还能导出对话。',
             install: '2种安装方式（任选其一）',
             desktop: 'DSH 官方客户端',
@@ -10741,13 +10792,12 @@ class ClaudeSmartEnterAdapter extends BaseSmartEnterAdapter {
         button.click();
     }
 
-    /**
-     * 获取定位参考元素
-     * 新版使用输入框外框定位，避免文字区的内边距让按钮压住边框。
-     * @param {HTMLElement} inputElement - 输入框元素
-     */
+    _findComposerCard(inputElement) {
+        return inputElement?.closest('[data-cds-part="composer-card"], .rounded-composer');
+    }
+
     getPositionReferenceElement(inputElement) {
-        return inputElement?.closest('.rounded-composer')
+        return this._findComposerCard(inputElement)
             || inputElement?.closest('[data-testid="chat-input-grid-area"]')
             || inputElement;
     }
@@ -10756,7 +10806,7 @@ class ClaudeSmartEnterAdapter extends BaseSmartEnterAdapter {
      * 获取提示词按钮位置偏移量
      */
     getPromptButtonOffset(inputElement) {
-        const composer = inputElement?.closest('.rounded-composer');
+        const composer = this._findComposerCard(inputElement);
         if (composer) {
             const buttonHeight = 32; // 与 .smart-input-prompt-btn 的高度一致
             return {
@@ -18829,6 +18879,7 @@ class PerplexityAdapter extends SiteAdapter {
  */
 
 class ClaudeAdapter extends SiteAdapter {
+    static TRANSCRIPT_ROOT = '[data-testid="transcript-list"], [data-testid="transcript-sizer"]';
     static STOP_SELECTOR = '[data-testid="chat-input-stop"], path[d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm40-112v56a12,12,0,0,1-12,12H100a12,12,0,0,1-12-12V100a12,12,0,0,1,12-12h56A12,12,0,0,1,168,100Z"]';
 
     static getMessageId(element) {
@@ -18875,7 +18926,7 @@ class ClaudeAdapter extends SiteAdapter {
     }
 
     getUserMessageSelector() {
-        return document.querySelector('[data-testid="transcript-sizer"]')
+        return document.querySelector(ClaudeAdapter.TRANSCRIPT_ROOT)
             ? '[data-testid="transcript-row"]:has([data-testid="user-message"])'
             : '[data-test-render-count]:has([data-testid="user-message"])';
     }
@@ -18900,7 +18951,7 @@ class ClaudeAdapter extends SiteAdapter {
     generateTurnId(element, index) {
         const message = element.matches('[data-testid="user-message"]')
             ? element : element.querySelector('[data-testid="user-message"]');
-        const id = message?.id?.match(/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i)?.[1];
+        const id = ClaudeAdapter.getMessageId(message);
         if (id) return `claude-${id}`;
         return `claude-${index}`;
     }
@@ -18915,7 +18966,7 @@ class ClaudeAdapter extends SiteAdapter {
     supportsDeferredNodeNavigation() { return true; }
 
     areTimelineIndexesStable() {
-        return !document.querySelector('[data-testid="transcript-sizer"]')
+        return !document.querySelector(ClaudeAdapter.TRANSCRIPT_ROOT)
             || !!this._snapshot || [...this._liveEntries.values()].some(entry => entry.rowIndex === 0);
     }
 
@@ -18968,7 +19019,7 @@ class ClaudeAdapter extends SiteAdapter {
     }
 
     getCapturedTimelineEntries(userElements, conversationContainer = null) {
-        if (!document.querySelector('[data-testid="transcript-sizer"]')) return null;
+        if (!document.querySelector(ClaudeAdapter.TRANSCRIPT_ROOT)) return null;
         const captured = (this._snapshot?.entries || []).map(entry => ({
             id: `claude-${entry.id}`, summary: entry.text, rowIndex: entry.rowIndex
         }));

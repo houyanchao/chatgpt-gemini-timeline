@@ -21,9 +21,13 @@ class ChangelogModal {
     async show() {
         await TimelineI18n.ready();
 
-        const hasContent = CHANGELOG_DATA.features?.length || CHANGELOG_DATA.improvements?.length;
-        if (!CHANGELOG_DATA.id || !hasContent) return;
+        if (!this._hasContent()) return;
         this._render();
+    }
+
+    _hasContent() {
+        const { id, featuredPlugin, features, improvements } = CHANGELOG_DATA;
+        return Boolean(id && (featuredPlugin === 'dsh-tab-bar' || features?.length || improvements?.length));
     }
 
     /**
@@ -32,12 +36,10 @@ class ChangelogModal {
      */
     async hasUpdate() {
         try {
-            const id = CHANGELOG_DATA.id;
-            const hasContent = CHANGELOG_DATA.features?.length || CHANGELOG_DATA.improvements?.length;
-            if (!id || !hasContent) return false;
+            if (!this._hasContent()) return false;
 
             const readId = await this._getReadVersion();
-            return readId !== id;
+            return readId !== CHANGELOG_DATA.id;
         } catch {
             return false;
         }
@@ -120,6 +122,46 @@ class ChangelogModal {
         container.appendChild(section);
     }
 
+    _renderTabBarIntro(body, lang) {
+        const zh = lang === 'zh';
+        const packageName = 'dsh-tab-bar';
+        body.classList.add('changelog-tab-feature');
+        body.innerHTML = `
+            <p class="changelog-tab-recommendation">${zh
+                ? 'DeepSeek Harness 用户必装的神级插件'
+                : 'A must-have plugin for DeepSeek Harness users'}</p>
+            <div class="changelog-tab-heading">
+                <img src="${chrome.runtime.getURL('assets/dsh-tab-bar.png')}" width="52" height="52" alt="">
+                <div>
+                    <h2>${zh ? '会话标签栏' : 'Conversation tabs'}</h2>
+                    <p><code>${packageName}</code></p>
+                </div>
+            </div>
+            <p class="changelog-tab-intro">${zh
+                ? '像用浏览器一样管理对话。每个对话一个标签页，点一下就能切换。'
+                : 'Manage chats like browser tabs. Each conversation has its own tab, just one click away.'}</p>
+            <p class="changelog-tab-author-note">${zh
+                ? '大家好，我是本插件的作者 hyc。最近我给 DeepSeek Harness 做了这款会话标签栏插件，用户反馈超级好。如果你用着顺手，欢迎到 GitHub 给项目点个 Star。谢谢支持！'
+                : 'Hi, I’m hyc, the creator of this extension. I recently built this conversation tab plugin for DeepSeek Harness, and users have given it great feedback. If you find it useful, I’d appreciate a star on GitHub. Thanks for your support!'}</p>
+            <div class="changelog-tab-actions">
+                <button type="button" class="changelog-tab-action">${zh ? '复制插件名' : 'Copy plugin name'}</button>
+                <a class="changelog-tab-action" href="https://github.com/houyanchao/${packageName}" target="_blank" rel="noopener noreferrer">
+                    ${zh ? '查看 GitHub 开源' : 'View source on GitHub'} <span aria-hidden="true">↗</span>
+                </a>
+            </div>`;
+
+        const copyButton = body.querySelector('.changelog-tab-actions button');
+        copyButton.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(packageName);
+                if (copyButton.isConnected) window.globalToastManager?.success(zh ? '已复制插件名' : 'Plugin name copied', copyButton);
+            } catch {
+                if (copyButton.isConnected) window.globalToastManager?.error(
+                    zh ? '复制失败，请选中上方插件名手动复制。' : 'Select the plugin name above to copy it manually.', copyButton);
+            }
+        });
+    }
+
     /**
      * 渲染弹窗
      */
@@ -127,7 +169,6 @@ class ChangelogModal {
         if (this.overlay) return;
 
         const lang = this._getLang();
-        const { features, improvements } = CHANGELOG_DATA;
         const version = chrome.runtime.getManifest?.()?.version || '';
 
         const overlay = document.createElement('div');
@@ -162,7 +203,7 @@ class ChangelogModal {
 
         const subtitle = document.createElement('div');
         subtitle.className = 'changelog-modal-subtitle';
-        const userCount = '38,000+';
+        const userCount = '40,000+';
         subtitle.textContent = TimelineI18n.getMessage('changelogSubtitle', [userCount]) || `${userCount} 用户在用，新版本体验再升级。`;
 
         headerContent.appendChild(title);
@@ -175,15 +216,19 @@ class ChangelogModal {
         const body = document.createElement('div');
         body.className = 'changelog-modal-body';
 
-        const featTitle = TimelineI18n.getMessage('changelogFeatures') || '新功能';
-        const improveTitle = TimelineI18n.getMessage('changelogImprovements') || '功能优化';
-
-        this._renderSection(body, featTitle, '✨', features, lang);
-        this._renderSection(body, improveTitle, '🔧', improvements, lang);
+        if (CHANGELOG_DATA.featuredPlugin === 'dsh-tab-bar') {
+            this._renderTabBarIntro(body, lang);
+        } else {
+            const featTitle = TimelineI18n.getMessage('changelogFeatures') || '新功能';
+            const improveTitle = TimelineI18n.getMessage('changelogImprovements') || '功能优化';
+            this._renderSection(body, featTitle, '✨', CHANGELOG_DATA.features, lang);
+            this._renderSection(body, improveTitle, '🔧', CHANGELOG_DATA.improvements, lang);
+        }
 
         // Rating prompt
         const ratingBar = document.createElement('div');
         ratingBar.className = 'changelog-rating-bar';
+        ratingBar.hidden = CHANGELOG_DATA.showRatingPrompt === false;
 
         const isEdge = /Edg/i.test(navigator.userAgent);
         const storeName = isEdge ? 'Edge' : 'Chrome';

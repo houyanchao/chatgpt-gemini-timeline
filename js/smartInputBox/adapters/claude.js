@@ -37,13 +37,12 @@ class ClaudeSmartEnterAdapter extends BaseSmartEnterAdapter {
         button.click();
     }
 
-    /**
-     * 获取定位参考元素
-     * 新版使用输入框外框定位，避免文字区的内边距让按钮压住边框。
-     * @param {HTMLElement} inputElement - 输入框元素
-     */
+    _findComposerCard(inputElement) {
+        return inputElement?.closest('[data-cds-part="composer-card"], .rounded-composer');
+    }
+
     getPositionReferenceElement(inputElement) {
-        return inputElement?.closest('.rounded-composer')
+        return this._findComposerCard(inputElement)
             || inputElement?.closest('[data-testid="chat-input-grid-area"]')
             || inputElement;
     }
@@ -52,7 +51,7 @@ class ClaudeSmartEnterAdapter extends BaseSmartEnterAdapter {
      * 获取提示词按钮位置偏移量
      */
     getPromptButtonOffset(inputElement) {
-        const composer = inputElement?.closest('.rounded-composer');
+        const composer = this._findComposerCard(inputElement);
         if (composer) {
             const buttonHeight = 32; // 与 .smart-input-prompt-btn 的高度一致
             return {

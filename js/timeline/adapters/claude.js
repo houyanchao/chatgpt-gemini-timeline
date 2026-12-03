@@ -6,6 +6,7 @@
  */
 
 class ClaudeAdapter extends SiteAdapter {
+    static TRANSCRIPT_ROOT = '[data-testid="transcript-list"], [data-testid="transcript-sizer"]';
     static STOP_SELECTOR = '[data-testid="chat-input-stop"], path[d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm40-112v56a12,12,0,0,1-12,12H100a12,12,0,0,1-12-12V100a12,12,0,0,1,12-12h56A12,12,0,0,1,168,100Z"]';
 
     static getMessageId(element) {
@@ -52,7 +53,7 @@ class ClaudeAdapter extends SiteAdapter {
     }
 
     getUserMessageSelector() {
-        return document.querySelector('[data-testid="transcript-sizer"]')
+        return document.querySelector(ClaudeAdapter.TRANSCRIPT_ROOT)
             ? '[data-testid="transcript-row"]:has([data-testid="user-message"])'
             : '[data-test-render-count]:has([data-testid="user-message"])';
     }
@@ -77,7 +78,7 @@ class ClaudeAdapter extends SiteAdapter {
     generateTurnId(element, index) {
         const message = element.matches('[data-testid="user-message"]')
             ? element : element.querySelector('[data-testid="user-message"]');
-        const id = message?.id?.match(/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i)?.[1];
+        const id = ClaudeAdapter.getMessageId(message);
         if (id) return `claude-${id}`;
         return `claude-${index}`;
     }
@@ -92,7 +93,7 @@ class ClaudeAdapter extends SiteAdapter {
     supportsDeferredNodeNavigation() { return true; }
 
     areTimelineIndexesStable() {
-        return !document.querySelector('[data-testid="transcript-sizer"]')
+        return !document.querySelector(ClaudeAdapter.TRANSCRIPT_ROOT)
             || !!this._snapshot || [...this._liveEntries.values()].some(entry => entry.rowIndex === 0);
     }
 
@@ -145,7 +146,7 @@ class ClaudeAdapter extends SiteAdapter {
     }
 
     getCapturedTimelineEntries(userElements, conversationContainer = null) {
-        if (!document.querySelector('[data-testid="transcript-sizer"]')) return null;
+        if (!document.querySelector(ClaudeAdapter.TRANSCRIPT_ROOT)) return null;
         const captured = (this._snapshot?.entries || []).map(entry => ({
             id: `claude-${entry.id}`, summary: entry.text, rowIndex: entry.rowIndex
         }));

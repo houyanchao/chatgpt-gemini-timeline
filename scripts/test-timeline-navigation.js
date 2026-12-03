@@ -560,6 +560,49 @@ test('a compositor scroll can reach its new position before the passive wheel li
     assert.equal(page.scroller.scrollTop, landing + 850);
 });
 
+test('Claude restores all questions when the transcript list mounts only its last four rows', () => {
+    const ids = Array.from({ length: 9 }, () => randomUUID());
+    const entries = ids.map((id, index) => ({ id, text: `Question ${index + 1}`, rowIndex: index * 2 }));
+    const feed = { contains: row => rows.includes(row) };
+    const rows = entries.slice(-2).map(({ id, rowIndex, text }) => {
+        const turn = { getAttribute: name => name === 'data-turn-key' ? id : null };
+        const message = {
+            innerText: text, querySelectorAll: () => [],
+            closest: selector => selector === '[data-turn-key]' ? turn : null
+        };
+        return {
+            matches: () => false, querySelector: () => message,
+            closest: selector => selector === '[data-testid="transcript-list"]' ? feed : null,
+            getAttribute: name => name === 'data-index' ? String(rowIndex) : null
+        };
+    });
+    const conversationId = randomUUID();
+    const document = new EventTarget();
+    document.querySelector = selector => selector.includes('[data-testid="transcript-list"]') ? feed : null;
+    const { ClaudeAdapter } = loadTimeline({ document, location: { pathname: '/chat/' + conversationId } });
+    const adapter = new ClaudeAdapter();
+    adapter.syncCapturedChatsData();
+    assert.equal(adapter.getUserMessageSelector(), '[data-testid="transcript-row"]:has([data-testid="user-message"])');
+    assert.equal(adapter.findConversationContainer(rows[0]), feed);
+    assert.equal(adapter.areTimelineIndexesStable(), false);
+    const live = adapter.getCapturedTimelineEntries(rows, feed);
+    assert.deepEqual(Array.from(live, marker => marker.id), ids.slice(-2).map(id => `claude-${id}`));
+    assert.equal(live[1].summary, entries[8].text);
+    document.addEventListener('ait-claude-timeline-pull', () => {
+        document.dispatchEvent(new CustomEvent('ait-claude-timeline-result', {
+            detail: JSON.stringify({ conversationId, entries, messageCount: 18, revision: 1 })
+        }));
+    });
+    adapter.syncCapturedChatsData();
+    const markers = adapter.getCapturedTimelineEntries(rows, feed);
+    assert.equal(markers.length, 9);
+    assert.equal(markers[0].element, null);
+    assert.equal(markers[7].element, rows[0]);
+    assert.equal(markers[8].element, rows[1]);
+    assert.equal(markers[8].id, `claude-${ids[8]}`);
+    assert.equal(adapter.areTimelineIndexesStable(), true);
+});
+
 test('Claude stops following a recycled UUID during landing and keeps legacy index targets usable', async () => {
     const page = staticChat(false);
     const { ClaudeAdapter } = loadTimeline();
@@ -568,7 +611,7 @@ test('Claude stops following a recycled UUID during landing and keeps legacy ind
     manager.adapter = adapter;
     manager.conversationContainer = page.scroller;
     let offset = 3000;
-    const message = { id: '' };
+    const message = { id: '', closest: () => null };
     const row = {
         isConnected: true, matches: () => false, querySelector: () => message,
         getBoundingClientRect: () => ({ ...page.target(offset).getBoundingClientRect(), height: 80 })
@@ -592,7 +635,7 @@ for (const remount of [true, false]) {
         const { scroller, target } = staticChat(false);
         const uuid = '11111111-1111-1111-1111-111111111111';
         const makeRow = offset => ({
-            id: 'user-' + uuid, isConnected: true, matches: () => true,
+            id: 'user-' + uuid, isConnected: true, matches: () => true, closest: () => null,
             getBoundingClientRect: () => ({ ...target(offset).getBoundingClientRect(), height: 80 })
         });
         let row = makeRow(3100), now = 0, waits = 0;

@@ -12,11 +12,16 @@
  */
 
 const CHANGELOG_DATA = {
-    id: '2026112401',
+    id: '2026120301',
     // 'icon' = 提示词按钮左侧显示 Logo + 小红点（温和提示）
     // 'popup' = 自动弹窗展示更新内容（强提醒）
     displayMode: 'icon',
 
+    showRatingPrompt: false, // 改为 true 即可恢复商店评分提示。
+    featuredPlugin: 'dsh-tab-bar',
+
+    // 恢复常规日志时，移除上面的 featuredPlugin 并取消下方注释。
+    /*
     features: [],
 
     improvements: [
@@ -25,4 +30,5 @@ const CHANGELOG_DATA = {
             en: 'Fixed an issue where the prompt icon was missing to the left of the ChatGPT message box'
         }
     ]
+    */
 };

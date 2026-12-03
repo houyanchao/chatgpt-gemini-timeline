@@ -21,7 +21,7 @@
             title: '作者的 DeepSeek Harness 插件',
             intro: '如果你在用 DeepSeek Harness，欢迎安装使用。',
             recommendations: 'DSH 插件列表',
-            tabPluginDescription: '像浏览器一样，每个会话一个标签，高效切换。',
+            tabPluginDescription: '像用浏览器一样管理对话。每个对话一个标签页，点一下就能切换。',
             timelineDescription: '点击右侧时间轴直达提问，标记和收藏重点，还能导出对话。',
             install: '2种安装方式（任选其一）',
             desktop: 'DSH 官方客户端',
