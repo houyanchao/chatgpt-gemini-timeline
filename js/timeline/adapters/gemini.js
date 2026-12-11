@@ -132,7 +132,9 @@ class GeminiAdapter extends SiteAdapter {
     }
 
     static queryAttachments = 'user-uploaded-image, user-uploaded-file, file-preview, file-chip, .file-chip, [data-attachment-id], [data-file-id]';
-    static queryControls = 'button, [role="button"], [role="toolbar"], mat-icon, svg, [hidden], [aria-hidden="true"], '
+    // Gemini marks the actual prompt lines aria-hidden and provides a separate screen-reader label.
+    static queryControls = 'button, [role="button"], [role="toolbar"], mat-icon, svg, [hidden], '
+        + '[aria-hidden="true"]:not(.query-text > .query-text-line), '
         + '.cdk-visually-hidden, .sr-only, [data-ait-owned-ui], script, style';
 
     extractText(element) {

@@ -13852,11 +13852,21 @@ const GeminiUsageQuota = (() => {
     const accountSelector = 'a[href^="https://accounts.google.com/SignOutOptions"][aria-label]';
     const quotaPeriods = [['GXU_FIVE_HOURLY', 'FiveHour'], ['GXU_WEEKLY', 'Weekly']];
 
-    // Gemini's UsagePageQuery. Google may change the persisted query when it updates the page.
-    const querySignature = '2/dWbCvkVB0X16r9NPnxifeOAAqdCqMf0xeWvau9yPy7g=';
+    // Keep the persisted UsagePageQuery and its preload variables in sync with Gemini's /usage page.
+    const querySignature = '2/5lDNmBrHIZkSoin7wYb4bP/STTnKMgWgTsrorauoKeg=';
     const queryVariables = JSON.stringify({
-        g1Request: { entrypoints: ['GEMINI_USAGE_SETTINGS_UPGRADE_BANNER'] },
-        workspaceRequest: { recommendationsForSurfaceRequests: [] }
+        includeUsageLimits: true,
+        g1Request: { entrypoints: [
+            'GEMINI_USAGE_SETTINGS_UPGRADE_BANNER',
+            'GEMINI_USAGE_SETTINGS_AI_CREDITS_UPSELL_CARD',
+            'GEMINI_USAGE_SETTINGS_UPGRADE_AND_CREDITS_BANNER'
+        ] },
+        workspaceRequest: {
+            recommendationsForSurfaceRequests: [{
+                recommendationSurface: { rpOnramp: 'GEMINI_CHAT_USAGE_LIMITS_UPSELL', version: '1' },
+                maxRecommendationCount: 1
+            }]
+        }
     });
 
     function isChatPage(page) {
@@ -13904,10 +13914,15 @@ const GeminiUsageQuota = (() => {
         if (!response.ok) return null;
         const results = JSON.parse((await response.text()).trimStart().replace(/^\)\]\}'\s*/, ''));
         if (!Array.isArray(results)) return null;
-        const pools = results.find(item => item?.data?.viewer?.rpcs?.getUsageInfo)
-            ?.data.viewer.rpcs.getUsageInfo.pools;
+        const viewers = results.map(item => item?.data?.viewer);
+        if (viewers.some(viewer => viewer?.status?.featureGates?.canSeeUsageLimits === false)) {
+            return { metrics: [] };
+        }
+        // The current query nests the limits under its visibility gate. Older responses use viewer.rpcs.
+        const pools = viewers.map(viewer => (viewer?.if_can_see_usage_limits ?? viewer)?.rpcs?.getUsageInfo?.pools)
+            .find(Array.isArray);
         if (!Array.isArray(pools)) {
-            return results.some(item => item?.data?.viewer === null) ? { account: null } : null;
+            return viewers.includes(null) ? { account: null } : null;
         }
 
         const metrics = [];
@@ -17423,7 +17438,9 @@ class GeminiAdapter extends SiteAdapter {
     }
 
     static queryAttachments = 'user-uploaded-image, user-uploaded-file, file-preview, file-chip, .file-chip, [data-attachment-id], [data-file-id]';
-    static queryControls = 'button, [role="button"], [role="toolbar"], mat-icon, svg, [hidden], [aria-hidden="true"], '
+    // Gemini marks the actual prompt lines aria-hidden and provides a separate screen-reader label.
+    static queryControls = 'button, [role="button"], [role="toolbar"], mat-icon, svg, [hidden], '
+        + '[aria-hidden="true"]:not(.query-text > .query-text-line), '
         + '.cdk-visually-hidden, .sr-only, [data-ait-owned-ui], script, style';
 
     extractText(element) {
